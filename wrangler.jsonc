@@ -1,5 +1,5 @@
 {
-  "name": "browsing-history",
+  "name": "browser-history",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
   "assets": {
@@ -8,8 +8,8 @@
   },
   // Code friends type to add a site
   "vars": { "ADD_CODE": "DIAL149" },
-  // Friends' sites. No id needed: Wrangler creates the KV namespace on first deploy.
+  // Friends' sites and cached screenshots (existing namespace "browsing-history-sites")
   "kv_namespaces": [
-    { "binding": "SITES" }
+    { "binding": "SITES", "id": "5a86b88f54304df998980272a73e746a" }
   ]
 }
