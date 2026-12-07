@@ -33,13 +33,18 @@ export async function onRequestPost({ request, env }) {
     by: clean(d.by, 40)
   };
 
-  if (clean(d.code, 60) !== env.ADD_CODE) return json({ error: "Wrong invite code." }, 403);
-  if (Object.values(site).some((v) => !v)) return json({ error: "Fill in every field." }, 400);
+  if (clean(d.code, 60) !== env.ADD_CODE) return json({ error: "Your invite link isn't valid." }, 403);
+  if (!site.url || !site.category) return json({ error: "Paste a link." }, 400);
+  if (!site.by) site.by = "a friend";
 
   let u;
   try { u = new URL(site.url); } catch { return json({ error: "That link doesn't look right." }, 400); }
   if (!/^https?:$/.test(u.protocol)) return json({ error: "That link doesn't look right." }, 400);
   site.url = u.href;
+  if (!site.name) {
+    const host = u.hostname.replace(/^www\./, "").split(".")[0];
+    site.name = host.charAt(0).toUpperCase() + host.slice(1);
+  }
 
   const sites = await read(env);
   if (sites.some((s) => s.url.replace(/\/$/, "") === site.url.replace(/\/$/, "")))

@@ -186,7 +186,7 @@
     dialog form { padding: 14px; display: grid; gap: 10px; }
     dialog h3 { font-size: 14px; font-weight: 400; margin-bottom: 2px; }
     dialog label { display: grid; gap: 6px; color: var(--muted); }
-    dialog input, dialog textarea {
+    dialog input, dialog textarea, dialog select {
       font: inherit;
       color: var(--text);
       background: var(--field);
@@ -196,7 +196,7 @@
       outline: none;
       resize: none;
     }
-    dialog input:focus, dialog textarea:focus { border-color: var(--muted); }
+    dialog input:focus, dialog textarea:focus, dialog select:focus { border-color: var(--muted); }
     dialog .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
     dialog .msg { color: var(--muted); }
     dialog .msg.err { color: #e5484d; }
@@ -209,7 +209,7 @@
     }
     dialog .submit { background: var(--text); color: var(--bg); }
     dialog .submit:disabled { opacity: 0.5; cursor: default; }
-    dialog .cancel { background: none; color: var(--muted); padding: 7px 0; }
+    dialog .cancel { background: none; color: var(--muted); padding: 7px 0; margin-right: 12px; }
     dialog .cancel:hover { color: var(--text); }
 
     footer {
@@ -235,7 +235,7 @@
     <header class="intro">
       <img class="logo" src="watch.svg" alt="Browsing history" width="44" height="55">
       <p>Browsing history is a hand-picked archive of websites we keep coming back to. No algorithm, just tabs we refused to close.</p>
-      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add">Add a site</button></p>
+      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add" hidden>Add a site</button></p>
     </header>
 
     <div id="list"></div>
@@ -255,11 +255,8 @@
     <form id="add-form" method="dialog" novalidate>
       <h3>Add a site</h3>
       <label>Link <input name="url" type="url" placeholder="https://" required maxlength="300"></label>
-      <label>Name <input name="name" placeholder="Mercury" required maxlength="60"></label>
-      <label>Field <input name="category" list="fields" placeholder="Finance" required maxlength="40"></label>
-      <label>What's good about it <textarea name="note" rows="2" placeholder="The hero animation, the type…" required maxlength="160"></textarea></label>
-      <label>Your name <input name="by" placeholder="Marko" required maxlength="40"></label>
-      <label>Invite code <input name="code" placeholder="Ask Nikola" required maxlength="60" autocomplete="off"></label>
+      <label>Field <select name="category" id="fields" required></select></label>
+      <label>What's good about it <input name="note" placeholder="The hero animation" maxlength="160"></label>
       <div class="actions">
         <span class="msg" id="add-msg"></span>
         <span>
@@ -267,7 +264,6 @@
           <button type="submit" class="submit" id="add-submit">Add</button>
         </span>
       </div>
-      <datalist id="fields"></datalist>
     </form>
   </dialog>
 
@@ -352,7 +348,7 @@
       });
 
       document.getElementById("fields").innerHTML =
-        groups.map((g) => `<option value="${esc(g.category)}">`).join("");
+        groups.map((g) => `<option>${esc(g.category)}</option>`).join("");
     };
 
     const load = async () => {
@@ -412,7 +408,23 @@
     const msg = document.getElementById("add-msg");
     const submit = document.getElementById("add-submit");
 
-    document.getElementById("open-add").addEventListener("click", () => {
+    // Friends get a personal link: ?invite=CODE&from=Name — stored once, no typing after that
+    const store = {
+      get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
+      set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }
+    };
+    const qs = new URLSearchParams(location.search);
+    if (qs.get("invite")) {
+      store.set("bh-invite", qs.get("invite"));
+      if (qs.get("from")) store.set("bh-from", qs.get("from"));
+      history.replaceState(null, "", location.pathname);
+    }
+    const invite = store.get("bh-invite");
+    const from = store.get("bh-from") || "a friend";
+    const openBtn = document.getElementById("open-add");
+    if (invite) openBtn.hidden = false;
+
+    openBtn.addEventListener("click", () => {
       msg.textContent = ""; msg.className = "msg";
       dialog.showModal();
     });
@@ -425,8 +437,9 @@
       for (const k in data) data[k] = data[k].trim();
       if (data.url && !/^https?:\/\//i.test(data.url)) data.url = "https://" + data.url;
 
-      const missing = ["url", "name", "category", "note", "by", "code"].find((k) => !data[k]);
-      if (missing) { msg.textContent = "Fill in every field."; msg.className = "msg err"; return; }
+      if (!data.url) { msg.textContent = "Paste a link."; msg.className = "msg err"; return; }
+      data.code = invite;
+      data.by = from;
       try { new URL(data.url); } catch (_) { msg.textContent = "That link doesn't look right."; msg.className = "msg err"; return; }
 
       submit.disabled = true;
