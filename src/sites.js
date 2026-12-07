@@ -1,4 +1,4 @@
-// Cloudflare Pages Function: /api/sites
+// /api/sites handlers (used by src/worker.js)
 // Needs a KV namespace bound as SITES and an env var ADD_CODE (the invite code).
 
 const KEY = "sites";
@@ -37,6 +37,7 @@ export async function onRequestPost({ request, env }) {
   if (!site.url || !site.category) return json({ error: "Paste a link." }, 400);
   if (!site.by) site.by = "a friend";
 
+  if (site.url && !/^https?:\/\//i.test(site.url)) site.url = "https://" + site.url;
   let u;
   try { u = new URL(site.url); } catch { return json({ error: "That link doesn't look right." }, 400); }
   if (!/^https?:$/.test(u.protocol)) return json({ error: "That link doesn't look right." }, 400);
