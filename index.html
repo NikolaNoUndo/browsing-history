@@ -180,7 +180,8 @@
     /*
       ────────────────────────────────────────────────
       CURATE HERE
-      Each site: name, url, year, and optionally image.
+      Each site: name, url, added (YYYY-MM-DD), and optionally image.
+      Right column shows how long ago it was added; newest first.
       image → path to your own hero shot (e.g. "images/mercury.jpg").
       Without an image, a live screenshot of the site is used.
       ────────────────────────────────────────────────
@@ -189,8 +190,8 @@
       {
         category: "Finance",
         sites: [
-          { name: "Mercury", url: "https://mercury.com", year: 2025 },
-          { name: "Ramp", url: "https://ramp.com", year: 2025 }
+          { name: "Mercury", url: "https://mercury.com", added: "2026-12-07" },
+          { name: "Ramp", url: "https://ramp.com", added: "2026-12-01" }
         ]
       }
     ];
@@ -200,6 +201,19 @@
 
     const list = document.getElementById("list");
 
+    const ago = (iso) => {
+      const then = new Date(iso + "T00:00:00");
+      const now = new Date(); now.setHours(0, 0, 0, 0);
+      const d = Math.max(0, Math.round((now - then) / 86400000));
+      if (d === 0) return "Today";
+      if (d < 7) return d + "d ago";
+      if (d < 30) return Math.floor(d / 7) + "w ago";
+      if (d < 365) return Math.floor(d / 30) + "mo ago";
+      return Math.floor(d / 365) + "y ago";
+    };
+    const fullDate = (iso) =>
+      new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
     HISTORY.forEach(({ category, sites }) => {
       if (!sites.length) return;
       const section = document.createElement("section");
@@ -207,14 +221,14 @@
       section.innerHTML = `<h2>${category}</h2><ul></ul>`;
       const ul = section.querySelector("ul");
 
-      sites.forEach((s) => {
+      [...sites].sort((a, b) => b.added.localeCompare(a.added)).forEach((s) => {
         const img = s.image || shot(s.url);
         const li = document.createElement("li");
         li.innerHTML = `
           <a class="row" href="${s.url}" target="_blank" rel="noopener" data-img="${img}">
             <span class="thumb"><img src="${img}" alt="" loading="lazy" onerror="this.remove()"></span>
             <span class="name">${s.name}</span>
-            <span class="year">${s.year}</span>
+            <span class="year" title="${fullDate(s.added)}">${ago(s.added)}</span>
           </a>`;
         ul.appendChild(li);
       });
