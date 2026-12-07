@@ -27,16 +27,11 @@ export async function onRequestPost({ request, env }) {
   const clean = (v, max) => String(v ?? "").trim().slice(0, max);
   const site = {
     url: clean(d.url, 300),
-    name: clean(d.name, 60),
-    category: clean(d.category, 40),
-    note: clean(d.note, 160),
-    by: clean(d.by, 40)
+    name: clean(d.name, 60)
   };
 
   if (clean(d.code, 60).toUpperCase() !== String(env.ADD_CODE).toUpperCase()) return json({ error: "Wrong code." }, 403);
   if (!site.url) return json({ error: "Paste a link." }, 400);
-  if (!site.category) site.category = "From friends";
-  if (!site.by) site.by = "a friend";
 
   if (site.url && !/^https?:\/\//i.test(site.url)) site.url = "https://" + site.url;
   let u;

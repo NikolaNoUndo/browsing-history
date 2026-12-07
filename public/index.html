@@ -14,6 +14,8 @@
       --line: #e6e6e4;
       --thumb-bg: #ececea;
       --link: #1a3cff;
+      --red: #e0261f;
+      --yellow: #b88a00;
       --panel: #ffffff;
       --by: rgba(0, 0, 0, 0.4);
       --field: #f1f1ef;
@@ -27,6 +29,8 @@
         --line: #2a2b2f;
         --thumb-bg: #1b1c20;
         --link: #8aa0ff;
+        --red: #ff5a52;
+        --yellow: #ffd23f;
         --panel: #17181c;
         --by: rgba(255, 255, 255, 0.4);
         --field: #1d1e22;
@@ -61,23 +65,13 @@
 
     .intro p { margin-bottom: 16px; }
     .intro .muted { color: var(--muted); }
-    .intro a { color: var(--link); }
+    .intro a { color: var(--red); }
     .intro a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-    /* Sections */
-    section.group { margin-top: 48px; }
-
-    .group h2 {
-      font-size: 14px;
-      font-weight: 400;
-      color: var(--muted);
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .group ul { list-style: none; }
-
-    .group li { border-bottom: 1px solid var(--line); }
+    /* List */
+    #list { margin-top: 48px; }
+    #list ul { list-style: none; border-top: 1px solid var(--line); }
+    #list li { border-bottom: 1px solid var(--line); }
 
     .row {
       display: flex;
@@ -86,21 +80,15 @@
       padding: 7px 0;
     }
 
-    .thumb {
+    .fav {
       flex: none;
-      width: 32px;
-      height: 20px;
-      border-radius: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
       overflow: hidden;
       background: var(--thumb-bg);
     }
-    .thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-      display: block;
-    }
+    .fav img { width: 100%; height: 100%; display: block; }
 
     .name {
       flex: 1;
@@ -157,7 +145,7 @@
     /* Add a site link */
     .add {
       font: inherit;
-      color: var(--link);
+      color: var(--yellow);
       background: none;
       border: 0;
       padding: 0;
@@ -206,7 +194,7 @@
 
     @media (max-width: 520px) {
       main { padding-top: 56px; }
-      section.group { margin-top: 52px; }
+      #list { margin-top: 40px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -242,22 +230,19 @@
     /*
       ────────────────────────────────────────────────
       CURATE HERE
-      Each site: name, url, added (YYYY-MM-DD), note (what's good), by (who added it).
-      Optional: image → path to your own hero shot (e.g. "images/mercury.jpg").
-      Without an image, a live screenshot of the site is used.
-      Sites your friends add through the form are loaded from /api/sites.
+      Each site: name, url, added (YYYY-MM-DD). Newest shows first.
+      Optional: image → path to your own hero shot for the hover (e.g. "images/mercury.jpg").
+      Sites friends add with the code are loaded from /api/sites and mixed in.
       ────────────────────────────────────────────────
     */
-    const HISTORY = [
-      {
-        category: "Finance",
-        sites: [
-          { name: "Mercury", url: "https://mercury.com", added: "2026-12-07", note: "Calm hero, great type and the best banking dashboard out there.", by: "Nikola" },
-          { name: "Ramp", url: "https://ramp.com", added: "2026-12-01", note: "Bold yellow, sharp copy and fast product demos.", by: "Nikola" }
-        ]
-      }
+    const SITES = [
+      { name: "Mercury", url: "https://mercury.com", added: "2026-12-07" },
+      { name: "Ramp", url: "https://ramp.com", added: "2026-12-01" }
     ];
 
+    const favicon = (url) => {
+      try { return "https://www.google.com/s2/favicons?sz=64&domain=" + new URL(url).hostname; } catch (_) { return ""; }
+    };
     const shot = (url) =>
       "https://image.thum.io/get/width/1200/crop/750/noanimate/" + url;
 
@@ -278,45 +263,23 @@
       new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
     const list = document.getElementById("list");
-    let groups = [];
-
-    // Merge friends' sites into the curated list, matching fields by name
-    const merge = (extra) => {
-      const map = new Map();
-      HISTORY.forEach((g) => map.set(g.category.toLowerCase(), { category: g.category, sites: [...g.sites] }));
-      extra.forEach((s) => {
-        const key = String(s.category || "Other").trim().toLowerCase();
-        if (!map.has(key)) map.set(key, { category: String(s.category).trim(), sites: [] });
-        map.get(key).sites.push(s);
-      });
-      groups = [...map.values()];
-    };
+    let all = [...SITES];
 
     const render = () => {
-      list.innerHTML = "";
-      groups.forEach(({ category, sites }) => {
-        if (!sites.length) return;
-        const section = document.createElement("section");
-        section.className = "group";
-        section.innerHTML = `<h2>${esc(category)}</h2><ul></ul>`;
-        const ul = section.querySelector("ul");
-
-        [...sites].sort((a, b) => String(b.added).localeCompare(String(a.added))).forEach((s) => {
-          if (!/^https?:\/\//i.test(s.url)) return;
-          const img = s.image || shot(s.url);
-          const li = document.createElement("li");
-          li.innerHTML = `
-            <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}">
-              <span class="thumb"><img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()"></span>
-              <span class="name">${esc(s.name)}</span>
-              <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
-            </a>`;
-          ul.appendChild(li);
-        });
-
-        list.appendChild(section);
+      const ul = document.createElement("ul");
+      [...all].sort((a, b) => String(b.added).localeCompare(String(a.added))).forEach((s) => {
+        if (!/^https?:\/\//i.test(s.url)) return;
+        const img = s.image || shot(s.url);
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}">
+            <span class="fav"><img src="${esc(favicon(s.url))}" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="name">${esc(s.name)}</span>
+            <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
+          </a>`;
+        ul.appendChild(li);
       });
-
+      list.replaceChildren(ul);
     };
 
     const load = async () => {
@@ -325,11 +288,11 @@
         const r = await fetch("/api/sites", { headers: { accept: "application/json" } });
         if (r.ok) extra = await r.json();
       } catch (_) {}
-      merge(Array.isArray(extra) ? extra : []);
+      const seen = new Set(SITES.map((s) => s.url.replace(/\/$/, "")));
+      all = [...SITES, ...(Array.isArray(extra) ? extra : []).filter((s) => !seen.has(String(s.url).replace(/\/$/, "")))];
       render();
     };
 
-    merge([]);
     render();
     load();
 
