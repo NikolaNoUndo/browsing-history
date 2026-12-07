@@ -14,23 +14,36 @@ const microlink = (url) =>
     url,
     screenshot: "true",
     meta: "false",
-    embed: "screenshot.url",
+    colorScheme: "dark",          // sites with a dark theme show it
     type: "jpeg",
     "viewport.width": "1440",
     "viewport.height": "900",
     waitUntil: "networkidle2",
-    waitForTimeout: "1500"
+    waitForTimeout: "2000"
   });
 
-export async function capture(env, url) {
-  const cached = await env.SITES.get(keyFor(url), "arrayBuffer");
-  if (cached) return cached;
+// Returns { buf } on success or { error } explaining what went wrong
+export async function take(url) {
+  const r = await fetch(microlink(url), { headers: { accept: "application/json" } });
+  const data = await r.json().catch(() => null);
+  const shotUrl = data?.data?.screenshot?.url;
+  if (!r.ok || !shotUrl) {
+    return { error: `microlink ${r.status}: ${data?.code || ""} ${data?.message || ""}`.trim() };
+  }
+  const img = await fetch(shotUrl);
+  if (!img.ok) return { error: `image ${img.status}` };
+  const buf = await img.arrayBuffer();
+  if (buf.byteLength < 2000) return { error: "blank image" };
+  return { buf };
+}
 
-  const r = await fetch(microlink(url), { redirect: "follow" });
-  const type = r.headers.get("content-type") || "";
-  if (!r.ok || !type.startsWith("image/")) return null;
-  const buf = await r.arrayBuffer();
-  if (buf.byteLength < 2000) return null; // blank or broken image — don't keep it
+export async function capture(env, url, { fresh = false } = {}) {
+  if (!fresh) {
+    const cached = await env.SITES.get(keyFor(url), "arrayBuffer");
+    if (cached) return cached;
+  }
+  const { buf } = await take(url);
+  if (!buf) return null;
   await env.SITES.put(keyFor(url), buf, { expirationTtl: TTL });
   return buf;
 }
@@ -46,6 +59,15 @@ export async function onShot({ request, env }) {
   const norm = (u) => String(u).replace(/\/$/, "");
   const site = sites.find((s) => norm(s.url) === norm(url));
   if (!site) return new Response("Unknown site", { status: 404 });
+
+  // /api/shot?url=…&debug=1 shows why a screenshot failed
+  if (new URL(request.url).searchParams.has("debug")) {
+    const out = await take(site.url).catch((e) => ({ error: String(e) }));
+    if (out.buf) await env.SITES.put(keyFor(site.url), out.buf, { expirationTtl: TTL });
+    return new Response(JSON.stringify({ url: site.url, ok: !!out.buf, bytes: out.buf?.byteLength, error: out.error }), {
+      headers: { "content-type": "application/json" }
+    });
+  }
 
   try {
     const buf = await capture(env, site.url);
