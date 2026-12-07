@@ -141,11 +141,10 @@
       box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--line);
       pointer-events: none;
       opacity: 0;
-      transform: translate3d(-999px, -999px, 0) scale(0.96);
-      transition: opacity 140ms ease, scale 140ms ease;
+      transform: translate3d(-999px, -999px, 0);
       z-index: 10;
     }
-    .preview.on { opacity: 1; scale: 1; }
+    .preview.on { opacity: 1; }
     .preview .shot {
       aspect-ratio: 1520 / 695;
       border-radius: 6px;
@@ -271,7 +270,7 @@
   </main>
 
   <div class="preview" aria-hidden="true">
-    <div class="shot"><img alt=""></div>
+    <div class="shot"></div>
   </div>
 
 
@@ -339,6 +338,7 @@
       });
       list.replaceChildren(ul);
       fade();
+      (window.requestIdleCallback || setTimeout)(preloadAll);
     };
 
     const load = async () => {
@@ -365,15 +365,25 @@
     };
     tick();
 
-    // Hover preview that follows the cursor
+    // Hover preview that follows the cursor.
+    // Every screenshot is downloaded and decoded up front, so showing one is instant.
     const preview = document.querySelector(".preview");
-    const pImg = preview.querySelector("img");
-    pImg.addEventListener("error", () => {
-      const next = (pImg.dataset.fallback || "").split(" ").filter(Boolean);
-      if (next.length) { pImg.dataset.fallback = next.slice(1).join(" "); pImg.src = next[0]; return; }
-      pImg.style.visibility = "hidden";
-    });
-    pImg.addEventListener("load", () => { pImg.style.visibility = ""; });
+    const shotBox = preview.querySelector(".shot");
+    const cache = new Map();
+    const getShot = (row) => {
+      const key = row.dataset.img;
+      if (cache.has(key)) return cache.get(key);
+      const img = new Image();
+      img.alt = "";
+      img.decoding = "async";
+      let rest = (row.dataset.fallback || "").split(" ").filter(Boolean);
+      img.onerror = () => { if (rest.length) img.src = rest.shift(); else img.style.visibility = "hidden"; };
+      img.onload = () => { img.decode?.().catch(() => {}); };
+      img.src = key;
+      cache.set(key, img);
+      return img;
+    };
+    function preloadAll() { list.querySelectorAll(".row").forEach(getShot); }
     let x = 0, y = 0, raf = 0;
 
     const place = () => {
@@ -393,9 +403,11 @@
     list.addEventListener("mouseover", (e) => {
       const row = e.target.closest(".row");
       if (!row) return;
-      if (pImg.getAttribute("src") !== row.dataset.img) { pImg.style.visibility = "hidden"; pImg.dataset.fallback = row.dataset.fallback; pImg.src = row.dataset.img; }
-      preview.classList.add("on");
+      x = e.clientX; y = e.clientY;
+      const img = getShot(row);
+      if (shotBox.firstChild !== img) shotBox.replaceChildren(img);
       place();
+      preview.classList.add("on");
     });
     list.addEventListener("mouseout", (e) => {
       const row = e.target.closest(".row");
