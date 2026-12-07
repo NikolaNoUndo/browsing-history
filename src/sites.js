@@ -16,7 +16,7 @@ const read = async (env) => {
 };
 
 // Sites to take off the list. On the next load they're deleted from storage for good.
-const REMOVE = ["https://roadline.live/"];
+const REMOVE = [];
 
 export async function onRequestGet({ env }) {
   if (!env.SITES) return json([]);
