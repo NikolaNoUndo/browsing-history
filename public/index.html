@@ -235,7 +235,7 @@
     <header class="intro">
       <img class="logo" src="watch.svg" alt="Browsing history" width="44" height="55">
       <p>Browsing history is a hand-picked archive of websites we keep coming back to. No algorithm, just tabs we refused to close.</p>
-      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add" hidden>Add a site</button></p>
+      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add">Add a site</button></p>
     </header>
 
     <div id="list"></div>
@@ -255,8 +255,7 @@
     <form id="add-form" method="dialog" novalidate>
       <h3>Add a site</h3>
       <label>Link <input name="url" type="url" placeholder="https://" required maxlength="300"></label>
-      <label>Field <select name="category" id="fields" required></select></label>
-      <label>What's good about it <input name="note" placeholder="The hero animation" maxlength="160"></label>
+      <label>Code <input name="code" placeholder="Ask Nikola" required maxlength="60" autocomplete="off"></label>
       <div class="actions">
         <span class="msg" id="add-msg"></span>
         <span>
@@ -347,8 +346,6 @@
         list.appendChild(section);
       });
 
-      document.getElementById("fields").innerHTML =
-        groups.map((g) => `<option>${esc(g.category)}</option>`).join("");
     };
 
     const load = async () => {
@@ -408,24 +405,15 @@
     const msg = document.getElementById("add-msg");
     const submit = document.getElementById("add-submit");
 
-    // Friends get a personal link: ?invite=CODE&from=Name — stored once, no typing after that
     const store = {
       get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
       set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }
     };
-    const qs = new URLSearchParams(location.search);
-    if (qs.get("invite")) {
-      store.set("bh-invite", qs.get("invite"));
-      if (qs.get("from")) store.set("bh-from", qs.get("from"));
-      history.replaceState(null, "", location.pathname);
-    }
-    const invite = store.get("bh-invite");
-    const from = store.get("bh-from") || "a friend";
     const openBtn = document.getElementById("open-add");
-    if (invite) openBtn.hidden = false;
 
     openBtn.addEventListener("click", () => {
       msg.textContent = ""; msg.className = "msg";
+      if (store.get("bh-code")) form.code.value = store.get("bh-code");
       dialog.showModal();
     });
     document.getElementById("add-cancel").addEventListener("click", () => dialog.close());
@@ -438,8 +426,7 @@
       if (data.url && !/^https?:\/\//i.test(data.url)) data.url = "https://" + data.url;
 
       if (!data.url) { msg.textContent = "Paste a link."; msg.className = "msg err"; return; }
-      data.code = invite;
-      data.by = from;
+      if (!data.code) { msg.textContent = "Enter the code."; msg.className = "msg err"; return; }
       try { new URL(data.url); } catch (_) { msg.textContent = "That link doesn't look right."; msg.className = "msg err"; return; }
 
       submit.disabled = true;
@@ -452,6 +439,7 @@
         });
         const out = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(out.error || "Couldn't add it, try again.");
+        store.set("bh-code", data.code);
         form.reset();
         dialog.close();
         await load();

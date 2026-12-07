@@ -33,8 +33,9 @@ export async function onRequestPost({ request, env }) {
     by: clean(d.by, 40)
   };
 
-  if (clean(d.code, 60) !== env.ADD_CODE) return json({ error: "Your invite link isn't valid." }, 403);
-  if (!site.url || !site.category) return json({ error: "Paste a link." }, 400);
+  if (clean(d.code, 60).toUpperCase() !== String(env.ADD_CODE).toUpperCase()) return json({ error: "Wrong code." }, 403);
+  if (!site.url) return json({ error: "Paste a link." }, 400);
+  if (!site.category) site.category = "From friends";
   if (!site.by) site.by = "a friend";
 
   if (site.url && !/^https?:\/\//i.test(site.url)) site.url = "https://" + site.url;

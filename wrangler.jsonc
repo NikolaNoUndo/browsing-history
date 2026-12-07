@@ -6,6 +6,8 @@
     "directory": "./public",
     "binding": "ASSETS"
   },
+  // Code friends type to add a site
+  "vars": { "ADD_CODE": "DIAL149" },
   // Friends' sites. No id needed: Wrangler creates the KV namespace on first deploy.
   "kv_namespaces": [
     { "binding": "SITES" }
