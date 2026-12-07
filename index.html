@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browsing history</title>
+  <meta name="description" content="A hand-picked archive of websites Nikola Stojković keeps coming back to.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <style>
+    :root {
+      --bg: #fcfcfb;
+      --text: #111111;
+      --muted: #8a8a8a;
+      --line: #e6e6e4;
+      --thumb-bg: #ececea;
+      --link: #1a3cff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d0e11;
+        --text: #ededed;
+        --muted: #8b8b8f;
+        --line: #2a2b2f;
+        --thumb-bg: #1b1c20;
+        --link: #8aa0ff;
+      }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 88px 24px 120px;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    /* Intro */
+    .logo {
+      display: block;
+      width: 44px;
+      height: 44px;
+      margin-bottom: 36px;
+      color: var(--text) !important;
+    }
+    .logo svg { width: 100%; height: 100%; display: block; }
+
+    .intro p { margin-bottom: 16px; }
+    .intro .muted { color: var(--muted); }
+    .intro a { color: var(--link); }
+    .intro a:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Sections */
+    section.group { margin-top: 64px; }
+
+    .group h2 {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--muted);
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .group ul { list-style: none; }
+
+    .group li { border-bottom: 1px solid var(--line); }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+    }
+
+    .thumb {
+      flex: none;
+      width: 38px;
+      height: 24px;
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--thumb-bg);
+    }
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .name {
+      flex: 1;
+      min-width: 0;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 160ms ease;
+    }
+
+    .year {
+      flex: none;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      transition: color 160ms ease;
+    }
+
+    .row:hover .name,
+    .row:focus-visible .name { color: var(--text); }
+    .row:hover .year,
+    .row:focus-visible .year { color: var(--text); }
+    .row:focus-visible { outline: 1px solid var(--muted); outline-offset: 2px; border-radius: 2px; }
+
+    /* Hover preview (pointer devices only) */
+    .preview {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 320px;
+      aspect-ratio: 16 / 10;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--thumb-bg);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line);
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(-999px, -999px, 0) scale(0.96);
+      transition: opacity 140ms ease, scale 140ms ease;
+      z-index: 10;
+    }
+    .preview.on { opacity: 1; scale: 1; }
+    .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+
+    @media (hover: none), (max-width: 860px) {
+      .preview { display: none; }
+    }
+
+    footer {
+      margin-top: 72px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 520px) {
+      main { padding-top: 56px; }
+      section.group { margin-top: 52px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <a class="logo" href="./" aria-label="Browsing history">
+        <!-- Logo: a browser window with a rewind arrow -->
+        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
+          <rect x="0.5" y="0.5" width="43" height="43" rx="10" fill="currentColor"/>
+          <path d="M15.2 17.6a8 8 0 1 1-.9 7.6" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M14.4 12.8v5.6h5.6" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M22.4 18.4v4.4l3 2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+      <p>browsing history is a hand-picked archive of websites i keep coming back to. no algorithm, no submissions, just tabs i refused to close.</p>
+      <p class="muted">curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">nikola</a>, sorted by field.</p>
+    </header>
+
+    <div id="list"></div>
+
+    <footer>
+      <a href="https://itsnikola.site" target="_blank" rel="noopener">itsnikola.site</a>
+    </footer>
+  </main>
+
+  <div class="preview" aria-hidden="true"><img alt=""></div>
+
+  <script>
+    /*
+      ────────────────────────────────────────────────
+      CURATE HERE
+      Each site: name, url, year, and optionally image.
+      image → path to your own hero shot (e.g. "images/mercury.jpg").
+      Without an image, a live screenshot of the site is used.
+      ────────────────────────────────────────────────
+    */
+    const HISTORY = [
+      {
+        category: "Finance",
+        sites: [
+          { name: "Mercury", url: "https://mercury.com", year: 2025 },
+          { name: "Ramp", url: "https://ramp.com", year: 2025 }
+        ]
+      }
+    ];
+
+    const shot = (url) =>
+      "https://image.thum.io/get/width/1200/crop/750/noanimate/" + url;
+
+    const list = document.getElementById("list");
+
+    HISTORY.forEach(({ category, sites }) => {
+      if (!sites.length) return;
+      const section = document.createElement("section");
+      section.className = "group";
+      section.innerHTML = `<h2>${category}</h2><ul></ul>`;
+      const ul = section.querySelector("ul");
+
+      sites.forEach((s) => {
+        const img = s.image || shot(s.url);
+        const li = document.createElement("li");
+        li.innerHTML = `
+          <a class="row" href="${s.url}" target="_blank" rel="noopener" data-img="${img}">
+            <span class="thumb"><img src="${img}" alt="" loading="lazy" onerror="this.remove()"></span>
+            <span class="name">${s.name}</span>
+            <span class="year">${s.year}</span>
+          </a>`;
+        ul.appendChild(li);
+      });
+
+      list.appendChild(section);
+    });
+
+    // Hover preview that follows the cursor
+    const preview = document.querySelector(".preview");
+    const pImg = preview.querySelector("img");
+    let x = 0, y = 0, raf = 0;
+
+    const place = () => {
+      raf = 0;
+      const w = preview.offsetWidth, h = preview.offsetHeight;
+      let px = x + 24, py = y - h / 2;
+      if (px + w > innerWidth - 16) px = x - w - 24;
+      py = Math.max(16, Math.min(py, innerHeight - h - 16));
+      preview.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+    };
+
+    document.addEventListener("mousemove", (e) => {
+      x = e.clientX; y = e.clientY;
+      if (!raf) raf = requestAnimationFrame(place);
+    });
+
+    list.addEventListener("mouseover", (e) => {
+      const row = e.target.closest(".row");
+      if (!row) return;
+      if (pImg.getAttribute("src") !== row.dataset.img) pImg.src = row.dataset.img;
+      preview.classList.add("on");
+    });
+    list.addEventListener("mouseout", (e) => {
+      const row = e.target.closest(".row");
+      if (row && !row.contains(e.relatedTarget)) preview.classList.remove("on");
+    });
+  </script>
+</body>
+</html>
