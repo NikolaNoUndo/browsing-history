@@ -15,9 +15,20 @@ const read = async (env) => {
   try { return raw ? JSON.parse(raw) : []; } catch { return []; }
 };
 
+// Sites to take off the list. On the next load they're deleted from storage for good.
+const REMOVE = ["https://roadline.live/"];
+
 export async function onRequestGet({ env }) {
   if (!env.SITES) return json([]);
-  return json(await read(env));
+  const sites = await read(env);
+  const norm = (u) => String(u).replace(/\/$/, "");
+  const drop = new Set(REMOVE.map(norm));
+  const kept = sites.filter((s) => !drop.has(norm(s.url)));
+  if (kept.length !== sites.length) {
+    await env.SITES.put(KEY, JSON.stringify(kept));
+    await Promise.all(sites.filter((s) => drop.has(norm(s.url))).map((s) => env.SITES.delete("shot:" + s.url)));
+  }
+  return json(kept);
 }
 
 export async function onRequestPost({ request, env, ctx }) {
