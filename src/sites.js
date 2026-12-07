@@ -1,8 +1,9 @@
+import { capture } from "./shot.js";
+
 // /api/sites handlers (used by src/worker.js)
 // Needs a KV namespace bound as SITES and an env var ADD_CODE (the invite code).
 
 const KEY = "sites";
-const SHOT = "https://image.thum.io/get/width/1200/crop/750/noanimate/";
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -51,8 +52,7 @@ export async function onRequestPost({ request, env, ctx }) {
   site.added = new Date().toISOString().slice(0, 10);
   sites.push(site);
   await env.SITES.put(KEY, JSON.stringify(sites));
-  // Ask the screenshot service to capture the hero now, so it's ready on first hover
-  const warm = fetch(SHOT + site.url).catch(() => {});
-  if (ctx) ctx.waitUntil(warm);
+  // Take the hero screenshot right away, so it's ready on first hover
+  if (ctx) ctx.waitUntil(capture(env, site.url).catch(() => {}));
   return json(site, 201);
 }

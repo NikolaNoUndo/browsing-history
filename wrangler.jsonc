@@ -9,6 +9,9 @@
   // Code friends type to add a site
   "vars": { "ADD_CODE": "DIAL149" },
   // Friends' sites. No id needed: Wrangler creates the KV namespace on first deploy.
+  // Headless Chrome for hero screenshots
+  "browser": { "binding": "BROWSER" },
+  "compatibility_flags": ["nodejs_compat"],
   "kv_namespaces": [
     { "binding": "SITES" }
   ]

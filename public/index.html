@@ -283,16 +283,14 @@
       Sites friends add with the code are loaded from /api/sites and mixed in.
       ────────────────────────────────────────────────
     */
-    const SITES = [
-      { name: "Mercury", url: "https://mercury.com", added: "2026-12-07" },
-      { name: "Ramp", url: "https://ramp.com", added: "2026-12-01" }
-    ];
+    const SITES = [];
 
     const favicon = (url) => {
       try { return "https://www.google.com/s2/favicons?sz=64&domain=" + new URL(url).hostname; } catch (_) { return ""; }
     };
-    const shot = (url) =>
-      "https://image.thum.io/get/width/1200/crop/750/noanimate/" + url;
+    // Hero screenshot: our own (Cloudflare headless Chrome), with thum.io as a fallback
+    const shot = (url) => "/api/shot?url=" + encodeURIComponent(url);
+    const shotFallback = (url) => "https://image.thum.io/get/width/1200/crop/750/wait/3/noanimate/" + url;
 
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -324,7 +322,7 @@
         const img = s.image || shot(s.url);
         const li = document.createElement("li");
         li.innerHTML = `
-          <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}">
+          <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}" data-fallback="${esc(shotFallback(s.url))}">
             <span class="fav"><img src="${esc(favicon(s.url))}" alt="" loading="lazy" onerror="this.remove()"></span>
             <span class="name">${esc(s.name)}</span>
             <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
@@ -362,7 +360,10 @@
     // Hover preview that follows the cursor
     const preview = document.querySelector(".preview");
     const pImg = preview.querySelector("img");
-    pImg.addEventListener("error", () => { pImg.style.visibility = "hidden"; });
+    pImg.addEventListener("error", () => {
+      if (pImg.dataset.fallback && pImg.src !== pImg.dataset.fallback) { pImg.src = pImg.dataset.fallback; return; }
+      pImg.style.visibility = "hidden";
+    });
     pImg.addEventListener("load", () => { pImg.style.visibility = ""; });
     let x = 0, y = 0, raf = 0;
 
@@ -383,7 +384,7 @@
     list.addEventListener("mouseover", (e) => {
       const row = e.target.closest(".row");
       if (!row) return;
-      if (pImg.getAttribute("src") !== row.dataset.img) { pImg.style.visibility = "hidden"; pImg.src = row.dataset.img; }
+      if (pImg.getAttribute("src") !== row.dataset.img) { pImg.style.visibility = "hidden"; pImg.dataset.fallback = row.dataset.fallback; pImg.src = row.dataset.img; }
       preview.classList.add("on");
       place();
     });
