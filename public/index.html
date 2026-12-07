@@ -149,16 +149,12 @@
       background: var(--thumb-bg);
     }
     .preview .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
-    .preview .meta { padding: 10px 6px 4px; }
-    .preview .note { color: var(--text); margin-bottom: 6px; }
-    .preview .note:empty { display: none; }
-    .preview .by { color: var(--by); }
 
     @media (hover: none), (max-width: 860px) {
       .preview { display: none; }
     }
 
-    /* Add button + dialog */
+    /* Add a site link */
     .add {
       font: inherit;
       color: var(--link);
@@ -169,55 +165,36 @@
     }
     .add:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-    dialog {
-      margin: auto;
-      width: min(400px, calc(100vw - 32px));
-      padding: 6px;
-      border: 0;
-      border-radius: 12px;
-      background: var(--panel);
-      color: var(--text);
-      font: inherit;
-      max-height: calc(100vh - 32px);
-      overflow: auto;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--line);
-    }
-    dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
-    dialog[open] { animation: pop 160ms ease; }
-    @keyframes pop { from { opacity: 0; scale: 0.97; } }
-    dialog form { padding: 14px; display: grid; gap: 6px; }
-    dialog h3 { font-size: 14px; font-weight: 400; margin-bottom: 2px; }
-    dialog label { display: grid; gap: 6px; color: var(--muted); }
-    dialog input {
-      font: inherit;
-      font-size: 14px;
-      color: var(--text);
-      background: none;
-      border: 0;
+
+    /* Add a site — terminal style */
+    .term { margin-top: 20px; }
+    .term[hidden], .term .line[hidden] { display: none; }
+    .term .line {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      padding: 9px 0;
       border-bottom: 1px solid var(--line);
-      border-radius: 0;
-      padding: 10px 0;
-      outline: none;
-      transition: border-color 160ms ease;
+      animation: in 180ms ease;
     }
-    dialog input::placeholder { color: var(--ph); }
-    dialog input:focus { border-bottom-color: var(--muted); }
-    dialog .msg { color: var(--muted); }
-    dialog .msg:empty { display: none; }
-    dialog .msg.err { color: #e5484d; }
-    dialog .submit {
+    @keyframes in { from { opacity: 0; transform: translateY(-3px); } }
+    .term .k { flex: none; width: 36px; color: var(--muted); }
+    .term input {
+      flex: 1;
+      min-width: 0;
       font: inherit;
-      font-size: 14px;
-      justify-self: start;
-      margin-top: 8px;
-      padding: 0;
+      color: var(--text);
       background: none;
       border: 0;
-      color: var(--link);
-      cursor: pointer;
+      padding: 0;
+      outline: none;
     }
-    dialog .submit:hover { text-decoration: underline; text-underline-offset: 3px; }
-    dialog .submit:disabled { opacity: 0.5; cursor: default; text-decoration: none; }
+    .term input::placeholder { color: var(--ph); }
+    .term .hint { color: var(--muted); opacity: 0; transition: opacity 160ms ease; }
+    .term .line:focus-within .hint { opacity: 1; }
+    .term .status { margin-top: 10px; color: var(--muted); }
+    .term .status:empty { display: none; }
+    .term .status.err { color: #e5484d; }
 
     footer {
       margin-top: 96px;
@@ -243,6 +220,12 @@
       <img class="logo" src="watch.svg" alt="Browsing history" width="44" height="55">
       <p>Browsing history is a hand-picked archive of websites we keep coming back to. No algorithm, just tabs we refused to close.</p>
       <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add">Add a site</button></p>
+
+      <form class="term" id="add-form" hidden autocomplete="off" novalidate>
+        <label class="line"><span class="k">Link</span><input name="url" placeholder="Paste a link" inputmode="url" spellcheck="false"><span class="hint">↵</span></label>
+        <label class="line" id="code-line" hidden><span class="k">Code</span><input name="code" type="password" placeholder="••••••"><span class="hint">↵</span></label>
+        <p class="status" id="add-msg"></p>
+      </form>
     </header>
 
     <div id="list"></div>
@@ -252,21 +235,8 @@
 
   <div class="preview" aria-hidden="true">
     <div class="shot"><img alt=""></div>
-    <div class="meta">
-      <p class="note"></p>
-      <p class="by"></p>
-    </div>
   </div>
 
-  <dialog id="add-dialog">
-    <form id="add-form" method="dialog" novalidate>
-      <h3>Add a site</h3>
-      <input aria-label="Link" name="url" type="url" placeholder="Link" required maxlength="300">
-      <input aria-label="Code" name="code" placeholder="Code" required maxlength="60" autocomplete="off">
-      <p class="msg" id="add-msg"></p>
-      <button type="submit" class="submit" id="add-submit">Send request</button>
-    </form>
-  </dialog>
 
   <script>
     /*
@@ -336,8 +306,7 @@
           const img = s.image || shot(s.url);
           const li = document.createElement("li");
           li.innerHTML = `
-            <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener"
-               data-img="${esc(img)}" data-note="${esc(s.note)}" data-by="${esc(s.by || "Nikola")}">
+            <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}">
               <span class="thumb"><img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()"></span>
               <span class="name">${esc(s.name)}</span>
               <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
@@ -367,8 +336,6 @@
     // Hover preview that follows the cursor
     const preview = document.querySelector(".preview");
     const pImg = preview.querySelector("img");
-    const pNote = preview.querySelector(".note");
-    const pBy = preview.querySelector(".by");
     pImg.addEventListener("error", () => { pImg.style.visibility = "hidden"; });
     pImg.addEventListener("load", () => { pImg.style.visibility = ""; });
     let x = 0, y = 0, raf = 0;
@@ -391,8 +358,6 @@
       const row = e.target.closest(".row");
       if (!row) return;
       if (pImg.getAttribute("src") !== row.dataset.img) { pImg.style.visibility = "hidden"; pImg.src = row.dataset.img; }
-      pNote.textContent = row.dataset.note || "";
-      pBy.textContent = "Added by " + row.dataset.by;
       preview.classList.add("on");
       place();
     });
@@ -401,53 +366,70 @@
       if (row && !row.contains(e.relatedTarget)) preview.classList.remove("on");
     });
 
-    // Add a site
-    const dialog = document.getElementById("add-dialog");
-    const form = document.getElementById("add-form");
-    const msg = document.getElementById("add-msg");
-    const submit = document.getElementById("add-submit");
-
+    // Add a site — type the link, Enter, type the code, Enter
     const store = {
       get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } },
       set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} }
     };
-    const openBtn = document.getElementById("open-add");
+    const form = document.getElementById("add-form");
+    const urlIn = form.url, codeIn = form.code;
+    const codeLine = document.getElementById("code-line");
+    const msg = document.getElementById("add-msg");
+    const say = (t, err) => { msg.textContent = t; msg.className = "status" + (err ? " err" : ""); };
+    let busy = false;
+    form.addEventListener("submit", (e) => e.preventDefault());
 
-    openBtn.addEventListener("click", () => {
-      msg.textContent = ""; msg.className = "msg";
-      if (store.get("bh-code")) form.code.value = store.get("bh-code");
-      dialog.showModal();
+    const reset = () => {
+      form.reset();
+      codeLine.hidden = true;
+    };
+
+    document.getElementById("open-add").addEventListener("click", () => {
+      form.hidden = !form.hidden;
+      say("");
+      if (!form.hidden) urlIn.focus(); else reset();
     });
-    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
 
-    form.addEventListener("submit", async (e) => {
+    urlIn.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { reset(); form.hidden = true; return; }
+      if (e.key !== "Enter") return;
       e.preventDefault();
-      const data = Object.fromEntries(new FormData(form));
-      for (const k in data) data[k] = data[k].trim();
-      if (data.url && !/^https?:\/\//i.test(data.url)) data.url = "https://" + data.url;
+      let v = urlIn.value.trim();
+      if (!v) return;
+      if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+      try { new URL(v); } catch (_) { say("That link doesn't look right.", true); return; }
+      say("");
+      codeLine.hidden = false;
+      if (!codeIn.value && store.get("bh-code")) codeIn.value = store.get("bh-code");
+      codeIn.focus();
+    });
 
-      if (!data.url) { msg.textContent = "Paste a link."; msg.className = "msg err"; return; }
-      if (!data.code) { msg.textContent = "Enter the code."; msg.className = "msg err"; return; }
-      try { new URL(data.url); } catch (_) { msg.textContent = "That link doesn't look right."; msg.className = "msg err"; return; }
-
-      submit.disabled = true;
-      msg.textContent = "Adding…"; msg.className = "msg";
+    codeIn.addEventListener("keydown", async (e) => {
+      if (e.key === "Escape") { codeLine.hidden = true; urlIn.focus(); return; }
+      if (e.key !== "Enter" || busy) return;
+      e.preventDefault();
+      const code = codeIn.value.trim();
+      if (!code) return;
+      busy = true;
+      say("Adding…");
       try {
         const r = await fetch("/api/sites", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify(data)
+          body: JSON.stringify({ url: urlIn.value.trim(), code })
         });
         const out = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(out.error || "Couldn't add it, try again.");
-        store.set("bh-code", data.code);
-        form.reset();
-        dialog.close();
+        store.set("bh-code", code);
+        reset();
+        say("Added " + out.name + ".");
         await load();
+        urlIn.focus();
       } catch (err) {
-        msg.textContent = err.message; msg.className = "msg err";
+        say(err.message, true);
+        if (/code/i.test(err.message)) { codeIn.select(); } else { urlIn.focus(); }
       } finally {
-        submit.disabled = false;
+        busy = false;
       }
     });
   </script>
