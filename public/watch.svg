@@ -1,12 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" fill="none">
   <style>
-    .hand{transform-origin:43px 62px;animation:tick 6s steps(12) infinite}
     .sec{animation:blink 1s steps(1) infinite}
     .bar{transform-origin:60px 57px;animation:fill 6s ease-in-out infinite}
-    @keyframes tick{to{transform:rotate(360deg)}}
     @keyframes blink{50%{opacity:.25}}
     @keyframes fill{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.55)}}
-    @media (prefers-reduced-motion:reduce){.hand,.sec,.bar{animation:none}}
+    @media (prefers-reduced-motion:reduce){.sec,.bar{animation:none}}
   </style>
   <defs>
     <filter id="sh" x="-30%" y="-20%" width="160%" height="160%">
@@ -39,15 +37,14 @@
 
   <!-- red dial -->
   <circle cx="43" cy="62" r="10" fill="url(#red)" stroke="#b01a15" stroke-width="1.5"/>
-  <g class="hand"><path d="M43 62V54.5" stroke="#0f1013" stroke-width="2.4" stroke-linecap="round"/></g>
   <circle cx="43" cy="62" r="3" fill="#0f1013"/>
 
   <!-- yellow bar + small lcd -->
   <rect class="bar" x="60" y="54" width="26" height="6" rx="3" fill="#ffd23f"/>
-  <rect x="60" y="64" width="18" height="4" rx="2" fill="#3a3e45"/>
+  <rect x="60" y="63" width="18" height="6" rx="3" fill="#3a3e45"/>
 
   <!-- time digits (soft bars) -->
-  <rect x="34" y="84" width="22" height="7" rx="3.5" fill="#6b7079"/>
-  <rect x="60" y="84" width="14" height="7" rx="3.5" fill="#6b7079"/>
-  <rect class="sec" x="78" y="86" width="8" height="5" rx="2.5" fill="#6b7079"/>
+  <rect x="34" y="85" width="22" height="6" rx="3" fill="#6b7079"/>
+  <rect x="60" y="85" width="14" height="6" rx="3" fill="#6b7079"/>
+  <rect class="sec" x="78" y="85" width="8" height="6" rx="3" fill="#6b7079"/>
 </svg>
