@@ -295,8 +295,9 @@
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+    const toDate = (iso) => new Date(String(iso).includes("T") ? iso : iso + "T00:00:00");
     const ago = (iso) => {
-      const then = new Date(iso.slice(0, 10) + "T00:00:00");
+      const then = toDate(iso); then.setHours(0, 0, 0, 0);
       const now = new Date(); now.setHours(0, 0, 0, 0);
       const d = Math.max(0, Math.round((now - then) / 86400000));
       if (d === 0) return "Today";
@@ -306,7 +307,7 @@
       return Math.floor(d / 365) + "y ago";
     };
     const fullDate = (iso) =>
-      new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      toDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
     const list = document.getElementById("list");
     let all = [...SITES];
@@ -317,7 +318,11 @@
 
     const render = () => {
       const ul = document.createElement("ul");
-      [...all].sort((a, b) => String(b.added).localeCompare(String(a.added))).forEach((s) => {
+      // Newest first: by time added, and for equal times the one added later wins
+      all.map((s, i) => ({ s, i, t: toDate(s.added).getTime() || 0 }))
+        .sort((a, b) => b.t - a.t || b.i - a.i)
+        .map((x) => x.s)
+        .forEach((s) => {
         if (!/^https?:\/\//i.test(s.url)) return;
         const img = s.image || shot(s.url);
         const li = document.createElement("li");

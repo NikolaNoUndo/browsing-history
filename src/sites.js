@@ -49,7 +49,7 @@ export async function onRequestPost({ request, env, ctx }) {
   if (sites.some((s) => s.url.replace(/\/$/, "") === site.url.replace(/\/$/, "")))
     return json({ error: "Someone already added that one." }, 409);
 
-  site.added = new Date().toISOString().slice(0, 10);
+  site.added = new Date().toISOString();
   sites.push(site);
   await env.SITES.put(KEY, JSON.stringify(sites));
   // Take the hero screenshot right away, so it's ready on first hover
