@@ -288,7 +288,7 @@
     const favicon = (url) => {
       try { return "https://www.google.com/s2/favicons?sz=64&domain=" + new URL(url).hostname; } catch (_) { return ""; }
     };
-    // Hero screenshot: our own (Cloudflare headless Chrome), with thum.io as a fallback
+    // Hero screenshot: taken and cached by the Worker (/api/shot), thum.io as a fallback
     const shot = (url) => "/api/shot?url=" + encodeURIComponent(url);
     const shotFallback = (url) => "https://image.thum.io/get/width/1200/crop/750/wait/3/noanimate/" + url;
 
