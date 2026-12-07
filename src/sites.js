@@ -2,6 +2,7 @@
 // Needs a KV namespace bound as SITES and an env var ADD_CODE (the invite code).
 
 const KEY = "sites";
+const SHOT = "https://image.thum.io/get/width/1200/crop/750/noanimate/";
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -18,7 +19,7 @@ export async function onRequestGet({ env }) {
   return json(await read(env));
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, ctx }) {
   if (!env.SITES || !env.ADD_CODE) return json({ error: "Adding isn't set up yet." }, 503);
 
   let d;
@@ -50,5 +51,8 @@ export async function onRequestPost({ request, env }) {
   site.added = new Date().toISOString().slice(0, 10);
   sites.push(site);
   await env.SITES.put(KEY, JSON.stringify(sites));
+  // Ask the screenshot service to capture the hero now, so it's ready on first hover
+  const warm = fetch(SHOT + site.url).catch(() => {});
+  if (ctx) ctx.waitUntil(warm);
   return json(site, 201);
 }

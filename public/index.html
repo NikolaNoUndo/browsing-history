@@ -71,7 +71,8 @@
     .intro p { margin-bottom: 16px; }
     .intro .muted { color: var(--muted); }
     .intro a { color: var(--red); }
-    .intro a:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .intro a, .add { transition: color 220ms ease, filter 160ms ease; }
+    .intro a:hover, .add:hover { filter: brightness(0.78); }
 
     /* List */
     #list {
@@ -83,6 +84,7 @@
       scrollbar-width: none;
     }
     #list::-webkit-scrollbar { display: none; }
+    #list.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 40px), transparent); mask-image: linear-gradient(#000 calc(100% - 40px), transparent); }
     #list ul { list-style: none; border-top: 1px solid var(--line); }
     #list li { border-bottom: 1px solid var(--line); }
 
@@ -166,9 +168,7 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: color 220ms ease;
     }
-    .add:hover .t { text-decoration: underline; text-underline-offset: 3px; }
     .add .ic {
       position: relative;
       width: 9px;
@@ -230,6 +230,8 @@
     .term .status.err { color: #e5484d; }
 
     footer {
+      display: flex;
+      justify-content: space-between;
       margin-top: 24px;
       padding-top: 14px;
       border-top: 1px solid var(--line);
@@ -264,7 +266,7 @@
 
     <div id="list"></div>
 
-    <footer>© 2026 Browser History</footer>
+    <footer><span>© 2026 Browser History</span><time id="clock"></time></footer>
   </main>
 
   <div class="preview" aria-hidden="true">
@@ -310,6 +312,10 @@
 
     const list = document.getElementById("list");
     let all = [...SITES];
+    // Fade the bottom edge while there's more to scroll
+    const fade = () => list.classList.toggle("more", list.scrollTop + list.clientHeight < list.scrollHeight - 2);
+    list.addEventListener("scroll", fade, { passive: true });
+    addEventListener("resize", fade);
 
     const render = () => {
       const ul = document.createElement("ul");
@@ -326,6 +332,7 @@
         ul.appendChild(li);
       });
       list.replaceChildren(ul);
+      fade();
     };
 
     const load = async () => {
@@ -341,6 +348,16 @@
 
     render();
     load();
+
+    // Visitor's local time in the footer, e.g. 2:54 PM
+    const clock = document.getElementById("clock");
+    const tick = () => {
+      const now = new Date();
+      clock.textContent = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+      clock.dateTime = now.toISOString();
+      setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+    };
+    tick();
 
     // Hover preview that follows the cursor
     const preview = document.querySelector(".preview");
@@ -401,6 +418,7 @@
       wrap.classList.toggle("open", open);
       openBtn.setAttribute("aria-expanded", String(open));
       wrap.inert = !open;
+      setTimeout(fade, 340);
       if (open) { say(""); urlIn.focus({ preventScroll: true }); }
       else closeTimer = setTimeout(() => { reset(); say(""); }, 320);
     };
