@@ -34,14 +34,14 @@
       background: var(--bg);
       color: var(--text);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
-      font-size: 16px;
-      line-height: 1.55;
+      font-size: 14px;
+      line-height: 1.5;
       letter-spacing: -0.005em;
       -webkit-font-smoothing: antialiased;
     }
 
     main {
-      max-width: 480px;
+      max-width: 440px;
       margin: 0 auto;
       padding: 88px 24px 120px;
     }
@@ -51,12 +51,15 @@
     /* Intro */
     .logo {
       display: block;
-      width: 44px;
-      height: 44px;
-      margin-bottom: 36px;
+      width: fit-content;
+      margin-bottom: 28px;
+      font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      font-size: 7px;
+      line-height: 1.15;
+      letter-spacing: 0;
+      white-space: pre;
       color: var(--text) !important;
     }
-    .logo svg { width: 100%; height: 100%; display: block; }
 
     .intro p { margin-bottom: 16px; }
     .intro .muted { color: var(--muted); }
@@ -64,13 +67,13 @@
     .intro a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
     /* Sections */
-    section.group { margin-top: 64px; }
+    section.group { margin-top: 48px; }
 
     .group h2 {
-      font-size: 14px;
+      font-size: 12px;
       font-weight: 400;
       color: var(--muted);
-      padding-bottom: 10px;
+      padding-bottom: 8px;
       border-bottom: 1px solid var(--line);
     }
 
@@ -81,14 +84,14 @@
     .row {
       display: flex;
       align-items: center;
-      gap: 12px;
-      padding: 9px 0;
+      gap: 10px;
+      padding: 7px 0;
     }
 
     .thumb {
       flex: none;
-      width: 38px;
-      height: 24px;
+      width: 32px;
+      height: 20px;
       border-radius: 3px;
       overflow: hidden;
       background: var(--thumb-bg);
@@ -129,7 +132,7 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 320px;
+      width: 280px;
       aspect-ratio: 16 / 10;
       border-radius: 6px;
       overflow: hidden;
@@ -148,12 +151,6 @@
       .preview { display: none; }
     }
 
-    footer {
-      margin-top: 72px;
-      font-size: 14px;
-      color: var(--muted);
-    }
-    footer a:hover { color: var(--text); }
 
     @media (max-width: 520px) {
       main { padding-top: 56px; }
@@ -168,24 +165,19 @@
 <body>
   <main>
     <header class="intro">
-      <a class="logo" href="./" aria-label="Browsing history">
-        <!-- Logo: a browser window with a rewind arrow -->
-        <svg viewBox="0 0 44 44" fill="none" aria-hidden="true">
-          <rect x="0.5" y="0.5" width="43" height="43" rx="10" fill="currentColor"/>
-          <path d="M15.2 17.6a8 8 0 1 1-.9 7.6" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/>
-          <path d="M14.4 12.8v5.6h5.6" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M22.4 18.4v4.4l3 2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </a>
-      <p>browsing history is a hand-picked archive of websites i keep coming back to. no algorithm, no submissions, just tabs i refused to close.</p>
-      <p class="muted">curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">nikola</a>, sorted by field.</p>
+      <a class="logo" href="./" aria-label="Browsing history">     ||||
+  .--------.
+ /    12    \
+|  9  o--  3 |
+ \    6     /
+  '--------'
+     ||||</a>
+      <p>Browsing history is a hand-picked archive of websites I keep coming back to. No algorithm, no submissions, just tabs I refused to close.</p>
+      <p class="muted">Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a>.</p>
     </header>
 
     <div id="list"></div>
 
-    <footer>
-      <a href="https://itsnikola.site" target="_blank" rel="noopener">itsnikola.site</a>
-    </footer>
   </main>
 
   <div class="preview" aria-hidden="true"><img alt=""></div>
