@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 150" fill="none">
+  <style>
+    .hand{transform-origin:43px 62px;animation:tick 6s steps(12) infinite}
+    .sec{animation:blink 1s steps(1) infinite}
+    .bar{transform-origin:60px 57px;animation:fill 6s ease-in-out infinite}
+    @keyframes tick{to{transform:rotate(360deg)}}
+    @keyframes blink{50%{opacity:.25}}
+    @keyframes fill{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.55)}}
+    @media (prefers-reduced-motion:reduce){.hand,.sec,.bar{animation:none}}
+  </style>
+  <defs>
+    <filter id="sh" x="-30%" y="-20%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+    <linearGradient id="red" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5a52"/>
+      <stop offset="1" stop-color="#e0261f"/>
+    </linearGradient>
+  </defs>
+
+  <!-- bracelet (back layer) -->
+  <rect x="34" y="6" width="52" height="34" rx="8" fill="#26292e" stroke="#33363c" stroke-width="2"/>
+  <rect x="34" y="110" width="52" height="34" rx="8" fill="#26292e" stroke="#33363c" stroke-width="2"/>
+  <path d="M42 18h36M42 28h36M42 122h36M42 132h36" stroke="#383c43" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- side buttons -->
+  <rect x="9" y="52" width="8" height="10" rx="3" fill="#2a2d33" stroke="#373a41" stroke-width="2"/>
+  <rect x="9" y="88" width="8" height="10" rx="3" fill="#2a2d33" stroke="#373a41" stroke-width="2"/>
+  <rect x="103" y="52" width="8" height="10" rx="3" fill="#2a2d33" stroke="#373a41" stroke-width="2"/>
+  <rect x="103" y="88" width="8" height="10" rx="3" fill="#2a2d33" stroke="#373a41" stroke-width="2"/>
+
+  <!-- case -->
+  <g filter="url(#sh)">
+    <path d="M30 32h60l16 16v54l-16 16H30l-16-16V48z" fill="#1c1e22" stroke="#34373d" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- screen -->
+  <rect x="26" y="44" width="68" height="62" rx="8" fill="#0f1013" stroke="#2a2d33" stroke-width="2"/>
+
+  <!-- red dial -->
+  <circle cx="43" cy="62" r="10" fill="url(#red)" stroke="#b01a15" stroke-width="1.5"/>
+  <g class="hand"><path d="M43 62V54.5" stroke="#0f1013" stroke-width="2.4" stroke-linecap="round"/></g>
+  <circle cx="43" cy="62" r="3" fill="#0f1013"/>
+
+  <!-- yellow bar + small lcd -->
+  <rect class="bar" x="60" y="54" width="26" height="6" rx="3" fill="#ffd23f"/>
+  <rect x="60" y="64" width="18" height="4" rx="2" fill="#3a3e45"/>
+
+  <!-- time digits (soft bars) -->
+  <rect x="34" y="84" width="22" height="7" rx="3.5" fill="#6b7079"/>
+  <rect x="60" y="84" width="14" height="7" rx="3.5" fill="#6b7079"/>
+  <rect class="sec" x="78" y="86" width="8" height="5" rx="2.5" fill="#6b7079"/>
+</svg>
