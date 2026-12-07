@@ -133,7 +133,7 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 292px;
+      width: 372px;
       padding: 6px;
       border-radius: 12px;
       background: var(--panel);
@@ -146,7 +146,7 @@
     }
     .preview.on { opacity: 1; scale: 1; }
     .preview .shot {
-      aspect-ratio: 16 / 10;
+      aspect-ratio: 1520 / 695;
       border-radius: 6px;
       overflow: hidden;
       background: var(--thumb-bg);
@@ -289,6 +289,8 @@
       try { return "https://www.google.com/s2/favicons?sz=64&domain=" + new URL(url).hostname; } catch (_) { return ""; }
     };
     // Hero screenshot: taken and cached by the Worker (/api/shot), thum.io as a fallback
+    const host = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (_) { return ""; } };
+    const ownShot = (url) => "/shots/" + host(url) + ".jpg"; // hand-picked screenshots in public/shots
     const shot = (url) => "/api/shot?url=" + encodeURIComponent(url);
     const shotFallback = (url) => "https://image.thum.io/get/width/1200/crop/750/wait/3/noanimate/" + url;
 
@@ -324,10 +326,10 @@
         .map((x) => x.s)
         .forEach((s) => {
         if (!/^https?:\/\//i.test(s.url)) return;
-        const img = s.image || shot(s.url);
+        const img = s.image || ownShot(s.url);
         const li = document.createElement("li");
         li.innerHTML = `
-          <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}" data-fallback="${esc(shotFallback(s.url))}">
+          <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener" data-img="${esc(img)}" data-fallback="${esc([shot(s.url), shotFallback(s.url)].join(" "))}">
             <span class="fav"><img src="${esc(favicon(s.url))}" alt="" loading="lazy" onerror="this.remove()"></span>
             <span class="name">${esc(s.name)}</span>
             <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
@@ -366,7 +368,8 @@
     const preview = document.querySelector(".preview");
     const pImg = preview.querySelector("img");
     pImg.addEventListener("error", () => {
-      if (pImg.dataset.fallback && pImg.src !== pImg.dataset.fallback) { pImg.src = pImg.dataset.fallback; return; }
+      const next = (pImg.dataset.fallback || "").split(" ").filter(Boolean);
+      if (next.length) { pImg.dataset.fallback = next.slice(1).join(" "); pImg.src = next[0]; return; }
       pImg.style.visibility = "hidden";
     });
     pImg.addEventListener("load", () => { pImg.style.visibility = ""; });
