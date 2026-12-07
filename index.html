@@ -14,6 +14,9 @@
       --line: #e6e6e4;
       --thumb-bg: #ececea;
       --link: #1a3cff;
+      --panel: #ffffff;
+      --by: rgba(0, 0, 0, 0.4);
+      --field: #f1f1ef;
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -23,6 +26,9 @@
         --line: #2a2b2f;
         --thumb-bg: #1b1c20;
         --link: #8aa0ff;
+        --panel: #17181c;
+        --by: rgba(255, 255, 255, 0.4);
+        --field: #1d1e22;
       }
     }
 
@@ -122,12 +128,11 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 280px;
-      aspect-ratio: 16 / 10;
-      border-radius: 6px;
-      overflow: hidden;
-      background: var(--thumb-bg);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--line);
+      width: 292px;
+      padding: 6px;
+      border-radius: 12px;
+      background: var(--panel);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--line);
       pointer-events: none;
       opacity: 0;
       transform: translate3d(-999px, -999px, 0) scale(0.96);
@@ -135,12 +140,77 @@
       z-index: 10;
     }
     .preview.on { opacity: 1; scale: 1; }
-    .preview img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .preview .shot {
+      aspect-ratio: 16 / 10;
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--thumb-bg);
+    }
+    .preview .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .preview .meta { padding: 10px 6px 4px; }
+    .preview .note { color: var(--text); margin-bottom: 6px; }
+    .preview .note:empty { display: none; }
+    .preview .by { color: var(--by); }
 
     @media (hover: none), (max-width: 860px) {
       .preview { display: none; }
     }
 
+    /* Add button + dialog */
+    .add {
+      font: inherit;
+      color: var(--link);
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+    .add:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    dialog {
+      margin: auto;
+      width: min(400px, calc(100vw - 32px));
+      padding: 6px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--panel);
+      color: var(--text);
+      font: inherit;
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--line);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+    dialog[open] { animation: pop 160ms ease; }
+    @keyframes pop { from { opacity: 0; scale: 0.97; } }
+    dialog form { padding: 14px; display: grid; gap: 10px; }
+    dialog h3 { font-size: 14px; font-weight: 400; margin-bottom: 2px; }
+    dialog label { display: grid; gap: 6px; color: var(--muted); }
+    dialog input, dialog textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--field);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 8px 10px;
+      outline: none;
+      resize: none;
+    }
+    dialog input:focus, dialog textarea:focus { border-color: var(--muted); }
+    dialog .actions { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; }
+    dialog .msg { color: var(--muted); }
+    dialog .msg.err { color: #e5484d; }
+    dialog button {
+      font: inherit;
+      border: 0;
+      border-radius: 6px;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    dialog .submit { background: var(--text); color: var(--bg); }
+    dialog .submit:disabled { opacity: 0.5; cursor: default; }
+    dialog .cancel { background: none; color: var(--muted); padding: 7px 0; }
+    dialog .cancel:hover { color: var(--text); }
 
     footer {
       margin-top: 96px;
@@ -156,7 +226,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      * { transition: none !important; }
+      * { transition: none !important; animation: none !important; }
     }
   </style>
 </head>
@@ -164,34 +234,59 @@
   <main>
     <header class="intro">
       <img class="logo" src="watch.svg" alt="Browsing history" width="44" height="55">
-      <p>Browsing history is a hand-picked archive of websites I keep coming back to. No algorithm, no submissions, just tabs I refused to close.</p>
-      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a>.</p>
+      <p>Browsing history is a hand-picked archive of websites we keep coming back to. No algorithm, just tabs we refused to close.</p>
+      <p>Curated by <a href="https://itsnikola.site" target="_blank" rel="noopener">Nikola</a> and friends. <button class="add" type="button" id="open-add">Add a site</button></p>
     </header>
 
     <div id="list"></div>
 
     <footer>© 2026 Browser History</footer>
-
   </main>
 
-  <div class="preview" aria-hidden="true"><img alt=""></div>
+  <div class="preview" aria-hidden="true">
+    <div class="shot"><img alt=""></div>
+    <div class="meta">
+      <p class="note"></p>
+      <p class="by"></p>
+    </div>
+  </div>
+
+  <dialog id="add-dialog">
+    <form id="add-form" method="dialog" novalidate>
+      <h3>Add a site</h3>
+      <label>Link <input name="url" type="url" placeholder="https://" required maxlength="300"></label>
+      <label>Name <input name="name" placeholder="Mercury" required maxlength="60"></label>
+      <label>Field <input name="category" list="fields" placeholder="Finance" required maxlength="40"></label>
+      <label>What's good about it <textarea name="note" rows="2" placeholder="The hero animation, the type…" required maxlength="160"></textarea></label>
+      <label>Your name <input name="by" placeholder="Marko" required maxlength="40"></label>
+      <label>Invite code <input name="code" placeholder="Ask Nikola" required maxlength="60" autocomplete="off"></label>
+      <div class="actions">
+        <span class="msg" id="add-msg"></span>
+        <span>
+          <button type="button" class="cancel" id="add-cancel">Cancel</button>
+          <button type="submit" class="submit" id="add-submit">Add</button>
+        </span>
+      </div>
+      <datalist id="fields"></datalist>
+    </form>
+  </dialog>
 
   <script>
     /*
       ────────────────────────────────────────────────
       CURATE HERE
-      Each site: name, url, added (YYYY-MM-DD), and optionally image.
-      Right column shows how long ago it was added; newest first.
-      image → path to your own hero shot (e.g. "images/mercury.jpg").
+      Each site: name, url, added (YYYY-MM-DD), note (what's good), by (who added it).
+      Optional: image → path to your own hero shot (e.g. "images/mercury.jpg").
       Without an image, a live screenshot of the site is used.
+      Sites your friends add through the form are loaded from /api/sites.
       ────────────────────────────────────────────────
     */
     const HISTORY = [
       {
         category: "Finance",
         sites: [
-          { name: "Mercury", url: "https://mercury.com", added: "2026-12-07" },
-          { name: "Ramp", url: "https://ramp.com", added: "2026-12-01" }
+          { name: "Mercury", url: "https://mercury.com", added: "2026-12-07", note: "Calm hero, great type and the best banking dashboard out there.", by: "Nikola" },
+          { name: "Ramp", url: "https://ramp.com", added: "2026-12-01", note: "Bold yellow, sharp copy and fast product demos.", by: "Nikola" }
         ]
       }
     ];
@@ -199,10 +294,11 @@
     const shot = (url) =>
       "https://image.thum.io/get/width/1200/crop/750/noanimate/" + url;
 
-    const list = document.getElementById("list");
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
     const ago = (iso) => {
-      const then = new Date(iso + "T00:00:00");
+      const then = new Date(iso.slice(0, 10) + "T00:00:00");
       const now = new Date(); now.setHours(0, 0, 0, 0);
       const d = Math.max(0, Math.round((now - then) / 86400000));
       if (d === 0) return "Today";
@@ -212,33 +308,74 @@
       return Math.floor(d / 365) + "y ago";
     };
     const fullDate = (iso) =>
-      new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+      new Date(iso.slice(0, 10) + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-    HISTORY.forEach(({ category, sites }) => {
-      if (!sites.length) return;
-      const section = document.createElement("section");
-      section.className = "group";
-      section.innerHTML = `<h2>${category}</h2><ul></ul>`;
-      const ul = section.querySelector("ul");
+    const list = document.getElementById("list");
+    let groups = [];
 
-      [...sites].sort((a, b) => b.added.localeCompare(a.added)).forEach((s) => {
-        const img = s.image || shot(s.url);
-        const li = document.createElement("li");
-        li.innerHTML = `
-          <a class="row" href="${s.url}" target="_blank" rel="noopener" data-img="${img}">
-            <span class="thumb"><img src="${img}" alt="" loading="lazy" onerror="this.remove()"></span>
-            <span class="name">${s.name}</span>
-            <span class="year" title="${fullDate(s.added)}">${ago(s.added)}</span>
-          </a>`;
-        ul.appendChild(li);
+    // Merge friends' sites into the curated list, matching fields by name
+    const merge = (extra) => {
+      const map = new Map();
+      HISTORY.forEach((g) => map.set(g.category.toLowerCase(), { category: g.category, sites: [...g.sites] }));
+      extra.forEach((s) => {
+        const key = String(s.category || "Other").trim().toLowerCase();
+        if (!map.has(key)) map.set(key, { category: String(s.category).trim(), sites: [] });
+        map.get(key).sites.push(s);
+      });
+      groups = [...map.values()];
+    };
+
+    const render = () => {
+      list.innerHTML = "";
+      groups.forEach(({ category, sites }) => {
+        if (!sites.length) return;
+        const section = document.createElement("section");
+        section.className = "group";
+        section.innerHTML = `<h2>${esc(category)}</h2><ul></ul>`;
+        const ul = section.querySelector("ul");
+
+        [...sites].sort((a, b) => String(b.added).localeCompare(String(a.added))).forEach((s) => {
+          if (!/^https?:\/\//i.test(s.url)) return;
+          const img = s.image || shot(s.url);
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <a class="row" href="${esc(s.url)}" target="_blank" rel="noopener"
+               data-img="${esc(img)}" data-note="${esc(s.note)}" data-by="${esc(s.by || "Nikola")}">
+              <span class="thumb"><img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()"></span>
+              <span class="name">${esc(s.name)}</span>
+              <span class="year" title="${esc(fullDate(s.added))}">${esc(ago(s.added))}</span>
+            </a>`;
+          ul.appendChild(li);
+        });
+
+        list.appendChild(section);
       });
 
-      list.appendChild(section);
-    });
+      document.getElementById("fields").innerHTML =
+        groups.map((g) => `<option value="${esc(g.category)}">`).join("");
+    };
+
+    const load = async () => {
+      let extra = [];
+      try {
+        const r = await fetch("/api/sites", { headers: { accept: "application/json" } });
+        if (r.ok) extra = await r.json();
+      } catch (_) {}
+      merge(Array.isArray(extra) ? extra : []);
+      render();
+    };
+
+    merge([]);
+    render();
+    load();
 
     // Hover preview that follows the cursor
     const preview = document.querySelector(".preview");
     const pImg = preview.querySelector("img");
+    const pNote = preview.querySelector(".note");
+    const pBy = preview.querySelector(".by");
+    pImg.addEventListener("error", () => { pImg.style.visibility = "hidden"; });
+    pImg.addEventListener("load", () => { pImg.style.visibility = ""; });
     let x = 0, y = 0, raf = 0;
 
     const place = () => {
@@ -258,12 +395,58 @@
     list.addEventListener("mouseover", (e) => {
       const row = e.target.closest(".row");
       if (!row) return;
-      if (pImg.getAttribute("src") !== row.dataset.img) pImg.src = row.dataset.img;
+      if (pImg.getAttribute("src") !== row.dataset.img) { pImg.style.visibility = "hidden"; pImg.src = row.dataset.img; }
+      pNote.textContent = row.dataset.note || "";
+      pBy.textContent = "Added by " + row.dataset.by;
       preview.classList.add("on");
+      place();
     });
     list.addEventListener("mouseout", (e) => {
       const row = e.target.closest(".row");
       if (row && !row.contains(e.relatedTarget)) preview.classList.remove("on");
+    });
+
+    // Add a site
+    const dialog = document.getElementById("add-dialog");
+    const form = document.getElementById("add-form");
+    const msg = document.getElementById("add-msg");
+    const submit = document.getElementById("add-submit");
+
+    document.getElementById("open-add").addEventListener("click", () => {
+      msg.textContent = ""; msg.className = "msg";
+      dialog.showModal();
+    });
+    document.getElementById("add-cancel").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      for (const k in data) data[k] = data[k].trim();
+      if (data.url && !/^https?:\/\//i.test(data.url)) data.url = "https://" + data.url;
+
+      const missing = ["url", "name", "category", "note", "by", "code"].find((k) => !data[k]);
+      if (missing) { msg.textContent = "Fill in every field."; msg.className = "msg err"; return; }
+      try { new URL(data.url); } catch (_) { msg.textContent = "That link doesn't look right."; msg.className = "msg err"; return; }
+
+      submit.disabled = true;
+      msg.textContent = "Adding…"; msg.className = "msg";
+      try {
+        const r = await fetch("/api/sites", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(data)
+        });
+        const out = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(out.error || "Couldn't add it, try again.");
+        form.reset();
+        dialog.close();
+        await load();
+      } catch (err) {
+        msg.textContent = err.message; msg.className = "msg err";
+      } finally {
+        submit.disabled = false;
+      }
     });
   </script>
 </body>

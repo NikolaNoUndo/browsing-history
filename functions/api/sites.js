@@ -1,0 +1,52 @@
+// Cloudflare Pages Function: /api/sites
+// Needs a KV namespace bound as SITES and an env var ADD_CODE (the invite code).
+
+const KEY = "sites";
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" }
+  });
+
+const read = async (env) => {
+  const raw = await env.SITES.get(KEY);
+  try { return raw ? JSON.parse(raw) : []; } catch { return []; }
+};
+
+export async function onRequestGet({ env }) {
+  if (!env.SITES) return json([]);
+  return json(await read(env));
+}
+
+export async function onRequestPost({ request, env }) {
+  if (!env.SITES || !env.ADD_CODE) return json({ error: "Adding isn't set up yet." }, 503);
+
+  let d;
+  try { d = await request.json(); } catch { return json({ error: "Bad request." }, 400); }
+
+  const clean = (v, max) => String(v ?? "").trim().slice(0, max);
+  const site = {
+    url: clean(d.url, 300),
+    name: clean(d.name, 60),
+    category: clean(d.category, 40),
+    note: clean(d.note, 160),
+    by: clean(d.by, 40)
+  };
+
+  if (clean(d.code, 60) !== env.ADD_CODE) return json({ error: "Wrong invite code." }, 403);
+  if (Object.values(site).some((v) => !v)) return json({ error: "Fill in every field." }, 400);
+
+  let u;
+  try { u = new URL(site.url); } catch { return json({ error: "That link doesn't look right." }, 400); }
+  if (!/^https?:$/.test(u.protocol)) return json({ error: "That link doesn't look right." }, 400);
+  site.url = u.href;
+
+  const sites = await read(env);
+  if (sites.some((s) => s.url.replace(/\/$/, "") === site.url.replace(/\/$/, "")))
+    return json({ error: "Someone already added that one." }, 409);
+
+  site.added = new Date().toISOString().slice(0, 10);
+  sites.push(site);
+  await env.SITES.put(KEY, JSON.stringify(sites));
+  return json(site, 201);
+}
